@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Explicit administrator privilege grant mapped by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "CompanyMember": {
+      "title": "CompanyMember",
+      "description": "Authorized Firebase UID membership for a company fuel workspace, keyed by UID.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyId", "uid", "active", "createdByUid", "createdAt"]
+    },
+    "AccessUser": {
+      "title": "AccessUser",
+      "description": "Operational user profile authenticated locally by a 6-digit access code managed by admin.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "supervisor", "operador", "consulta"]
+        },
+        "accessCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyId", "name", "role", "accessCode", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Registered company vehicle name.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyId", "name", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Operator": {
+      "title": "Operator",
+      "description": "Registered operator/driver name.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyId", "name", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Farm": {
+      "title": "Farm",
+      "description": "Registered farm (fundo) name.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyId", "name", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "FuelMovement": {
+      "title": "FuelMovement",
+      "description": "Fuel entry or exit record in gallons.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "movementType": {
+          "type": "string",
+          "enum": ["salida", "entrada"]
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["petroleo", "gasolina"]
+        },
+        "dateFormatted": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+        },
+        "dateIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "operatorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "vehicleName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "farmName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "workTask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "entryNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "pendingQuantity": {
+          "type": "number"
+        },
+        "gallons": {
+          "type": "number"
+        },
+        "totalCost": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyId",
+        "movementType",
+        "fuelType",
+        "dateFormatted",
+        "dateIso",
+        "operatorName",
+        "vehicleName",
+        "farmName",
+        "workTask",
+        "entryNote",
+        "pendingQuantity",
+        "gallons",
+        "totalCost",
+        "createdBy",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FuelLimit": {
+      "title": "FuelLimit",
+      "description": "Consumption limit rule for a vehicle or operator.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["vehiculo", "operador"]
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fuelType": {
+          "type": "string",
+          "enum": ["todos", "petroleo", "gasolina"]
+        },
+        "period": {
+          "type": "string",
+          "enum": ["diario", "semanal", "mensual"]
+        },
+        "maxGallons": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyId",
+        "targetType",
+        "targetName",
+        "fuelType",
+        "period",
+        "maxGallons",
+        "active",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Explicit admin grant records keyed by Firebase Auth UID."
+    },
+    "/companyMembers/{userId}": {
+      "schema": { "$ref": "#/entities/CompanyMember" },
+      "description": "Authorized company workspace members keyed by Firebase Auth UID."
+    },
+    "/accessUsers/{userId}": {
+      "schema": { "$ref": "#/entities/AccessUser" },
+      "description": "Operational user profiles with 6-digit access codes and roles."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Registered vehicles catalog."
+    },
+    "/operators/{operatorId}": {
+      "schema": { "$ref": "#/entities/Operator" },
+      "description": "Registered operators/drivers catalog."
+    },
+    "/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/Farm" },
+      "description": "Registered farms (fundos) catalog."
+    },
+    "/fuelMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/FuelMovement" },
+      "description": "Fuel entry and exit ledger movements."
+    },
+    "/fuelLimits/{limitId}": {
+      "schema": { "$ref": "#/entities/FuelLimit" },
+      "description": "Fuel consumption limits per vehicle or operator."
+    }
+  }
+}

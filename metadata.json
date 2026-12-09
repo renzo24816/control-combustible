@@ -1,0 +1,6 @@
+{
+  "name": "Control de Combustible",
+  "description": "Sistema empresarial para registro y control de combustible, vehículos, operadores, fundos, stock y límites con InstantDB.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

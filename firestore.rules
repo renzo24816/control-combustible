@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCompanyId(companyId) {
+      return companyId is string && companyId.size() >= 1 && companyId.size() <= 64 && companyId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'renzocalixtoids@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isCompanyMember(companyId) {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        isValidCompanyId(companyId) &&
+        exists(/databases/$(database)/documents/companyMembers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/companyMembers/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/companyMembers/$(request.auth.uid)).data.companyId == companyId
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && isValidId(data.uid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCompanyMember(data) {
+      return data.keys().hasAll(['companyId', 'uid', 'active', 'createdByUid', 'createdAt'])
+        && data.keys().hasOnly(['companyId', 'uid', 'active', 'createdByUid', 'createdAt'])
+        && isValidCompanyId(data.companyId)
+        && isValidId(data.uid)
+        && data.active is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAccessUser(data) {
+      return data.keys().hasAll(['companyId', 'name', 'role', 'accessCode', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['companyId', 'name', 'role', 'accessCode', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && isValidCompanyId(data.companyId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role in ['admin', 'supervisor', 'operador', 'consulta']
+        && data.accessCode is string && data.accessCode.size() == 6 && data.accessCode.matches('^[0-9]{6}$')
+        && data.active is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll(['companyId', 'name', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['companyId', 'name', 'createdByUid', 'createdAt', 'updatedAt'])
+        && isValidCompanyId(data.companyId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFuelMovement(data) {
+      return data.keys().hasAll([
+          'companyId', 'movementType', 'fuelType', 'dateFormatted', 'dateIso',
+          'operatorName', 'vehicleName', 'farmName', 'workTask', 'entryNote',
+          'pendingQuantity', 'gallons', 'totalCost', 'createdBy', 'createdByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'movementType', 'fuelType', 'dateFormatted', 'dateIso',
+          'operatorName', 'vehicleName', 'farmName', 'workTask', 'entryNote',
+          'pendingQuantity', 'gallons', 'totalCost', 'createdBy', 'createdByUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidCompanyId(data.companyId)
+        && data.movementType in ['salida', 'entrada']
+        && data.fuelType in ['petroleo', 'gasolina']
+        && data.dateFormatted is string && data.dateFormatted.size() == 10 && data.dateFormatted.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+        && data.dateIso is string && data.dateIso.size() == 10 && data.dateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.operatorName is string && data.operatorName.size() <= 120
+        && data.vehicleName is string && data.vehicleName.size() <= 120
+        && data.farmName is string && data.farmName.size() <= 120
+        && data.workTask is string && data.workTask.size() >= 1 && data.workTask.size() <= 300
+        && data.entryNote is string && data.entryNote.size() <= 200
+        && (data.pendingQuantity is int || data.pendingQuantity is float) && data.pendingQuantity >= 0
+        && (data.gallons is int || data.gallons is float) && data.gallons > 0
+        && (data.totalCost is int || data.totalCost is float) && data.totalCost >= 0
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 120
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFuelLimit(data) {
+      return data.keys().hasAll([
+          'companyId', 'targetType', 'targetName', 'fuelType', 'period',
+          'maxGallons', 'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'targetType', 'targetName', 'fuelType', 'period',
+          'maxGallons', 'active', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompanyId(data.companyId)
+        && data.targetType in ['vehiculo', 'operador']
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 120
+        && data.fuelType in ['todos', 'petroleo', 'gasolina']
+        && data.period in ['diario', 'semanal', 'mensual']
+        && (data.maxGallons is int || data.maxGallons is float) && data.maxGallons > 0
+        && data.active is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Connection Check Document (read-only ping) ---
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection Match Rules ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminGrant(incoming())
+        && incoming().uid == userId && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /companyMembers/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (
+        request.auth.uid == userId || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (isAdmin() || existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isAdmin() && isValidCompanyMember(incoming())
+        && incoming().uid == userId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isAdmin() && isValidCompanyMember(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active'])
+        && incoming().companyId == existing().companyId
+        && incoming().uid == existing().uid
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /accessUsers/{userId} {
+      allow get: if isValidId(userId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(userId) && isAdmin() && isValidAccessUser(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isAdmin() && isValidAccessUser(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'accessCode', 'active', 'updatedAt'])
+        && incoming().companyId == existing().companyId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(vehicleId) && isCompanyMember(incoming().companyId) && isValidCatalogItem(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(vehicleId) && isCompanyMember(existing().companyId) && isValidCatalogItem(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && incoming().companyId == existing().companyId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(vehicleId) && isCompanyMember(existing().companyId);
+    }
+
+    match /operators/{operatorId} {
+      allow get: if isValidId(operatorId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(operatorId) && isCompanyMember(incoming().companyId) && isValidCatalogItem(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(operatorId) && isCompanyMember(existing().companyId) && isValidCatalogItem(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && incoming().companyId == existing().companyId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(operatorId) && isCompanyMember(existing().companyId);
+    }
+
+    match /farms/{farmId} {
+      allow get: if isValidId(farmId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(farmId) && isCompanyMember(incoming().companyId) && isValidCatalogItem(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(farmId) && isCompanyMember(existing().companyId) && isValidCatalogItem(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && incoming().companyId == existing().companyId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(farmId) && isCompanyMember(existing().companyId);
+    }
+
+    match /fuelMovements/{movementId} {
+      allow get: if isValidId(movementId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(movementId) && isCompanyMember(incoming().companyId) && isValidFuelMovement(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(movementId) && isCompanyMember(existing().companyId) && isValidFuelMovement(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'movementType', 'fuelType', 'dateFormatted', 'dateIso', 'operatorName',
+          'vehicleName', 'farmName', 'workTask', 'entryNote', 'pendingQuantity',
+          'gallons', 'totalCost', 'updatedAt'
+        ])
+        && incoming().companyId == existing().companyId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(movementId) && isCompanyMember(existing().companyId);
+    }
+
+    match /fuelLimits/{limitId} {
+      allow get: if isValidId(limitId) && isCompanyMember(existing().companyId);
+      allow list: if isVerifiedUser() && (isAdmin() || isCompanyMember(existing().companyId));
+      allow create: if isValidId(limitId) && isCompanyMember(incoming().companyId) && isValidFuelLimit(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(limitId) && isCompanyMember(existing().companyId) && isValidFuelLimit(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'targetType', 'targetName', 'fuelType', 'period', 'maxGallons', 'active', 'updatedAt'
+        ])
+        && incoming().companyId == existing().companyId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(limitId) && isCompanyMember(existing().companyId);
+    }
+  }
+}
